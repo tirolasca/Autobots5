@@ -1,0 +1,48 @@
+name: Deploy
+# Só executa depois que o CI da branch main termina com sucesso. Nenhum deploy automático sem validação.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions: { contents: read }
+
+jobs:
+  backend-render:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Dispara o deploy no Render (deploy hook)
+        env: { RENDER_DEPLOY_HOOK_URL: "${{ secrets.RENDER_DEPLOY_HOOK_URL }}" }
+        run: |
+          test -n "$RENDER_DEPLOY_HOOK_URL" || { echo "Secret RENDER_DEPLOY_HOOK_URL ausente"; exit 1; }
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL" >/dev/null && echo "Deploy do backend solicitado"
+      - name: Verifica a saúde (aguarda até 10 min)
+        env: { API_HEALTH_URL: "${{ vars.API_HEALTH_URL }}" }
+        run: |
+          test -n "$API_HEALTH_URL" || { echo "Variável API_HEALTH_URL ausente (ex.: https://app.onrender.com/actuator/health)"; exit 1; }
+          for i in $(seq 1 40); do
+            curl -fsS "$API_HEALTH_URL" | grep -q '"UP"' && { echo "API saudável"; exit 0; }
+            sleep 15
+          done
+          echo "API não ficou saudável a tempo"; exit 1
+
+  frontend-vercel:
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
+    needs: backend-render
+    runs-on: ubuntu-latest
+    environment: production
+    defaults: { run: { working-directory: frontend } }
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with: { node-version: 26, cache: npm, cache-dependency-path: frontend/package-lock.json }
+      - run: npx --yes vercel@latest pull --yes --environment=production --token="$VERCEL_TOKEN"
+      - run: npx --yes vercel@latest build --prod --token="$VERCEL_TOKEN"
+      - run: npx --yes vercel@latest deploy --prebuilt --prod --token="$VERCEL_TOKEN"

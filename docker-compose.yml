@@ -1,0 +1,43 @@
+# Ambiente local completo: PostgreSQL + backend (perfil prod) + frontend.
+# Uso: copie .env.example para .env, preencha as senhas e rode `docker compose up --build`.
+services:
+  db:
+    image: postgres:19-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-autobots}
+      POSTGRES_USER: ${DB_USERNAME:?defina DB_USERNAME no .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD no .env}
+    # Postgres 18+ (aqui 19): o volume é montado em /var/lib/postgresql (a imagem organiza o subdiretório da versão).
+    volumes: [pgdata:/var/lib/postgresql]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build: ./backend
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: ${DB_NAME:-autobots}
+      DB_USERNAME: ${DB_USERNAME}
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET (>= 32 caracteres) no .env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8081}
+      BOOTSTRAP_ADMIN_USER: ${BOOTSTRAP_ADMIN_USER:-}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+    ports: ["8080:8080"]
+
+  frontend:
+    build: ./frontend
+    depends_on: [backend]
+    environment:
+      # Vazio: o navegador usa /api, que o nginx encaminha ao backend (sem CORS).
+      API_URL: ${FRONTEND_API_URL:-/api}
+    ports: ["8081:8080"]
+
+volumes:
+  pgdata:
