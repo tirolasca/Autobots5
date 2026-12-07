@@ -1,6 +1,6 @@
 # Autobots
 
-Plataforma de gestão para lojas e oficinas (clientes, funcionários, fornecedores, veículos, mercadorias, serviços, vendas, relatórios), com API REST protegida por JWT e interface web moderna. Evolução do Autobots4 (ATVV, prof. Gerson Penha).
+Plataforma de gestão para lojas e oficinas (clientes, funcionários, fornecedores, veículos, mercadorias, serviços, vendas, relatórios), com API REST protegida por JWT e interface web moderna.
 
 - `backend/` Spring Boot 4.1 / Java 27, PostgreSQL + Flyway, Actuator
 - `frontend/` React 19 + Vite + TypeScript + Tailwind, tema claro/escuro
