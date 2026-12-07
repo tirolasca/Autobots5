@@ -11,7 +11,8 @@ services:
     plan: free
 
     healthCheckPath: /actuator/health
-    autoDeploy: false
+    # Publica sozinho a cada push na main, mas só depois que os checks do GitHub (CI) passam.
+    autoDeployTrigger: checksPass
 
     envVars:
       - key: SPRING_PROFILES_ACTIVE
