@@ -8,7 +8,7 @@ Versões, política de atualização e pendências. Estado conferido em **07/12/
 >
 > Consequências verificadas: o workflow **CI falha na `main`** desde essa mesclagem, e os **3 deploys de produção mais recentes da Vercel terminaram em `ERROR`** com a mesma mensagem de conflito de peer dependency. A mensagem também foi reproduzida localmente.
 >
-> **Correção recomendada:** voltar `typescript` para `~6.0.3` (a versão que funcionava; ela está no histórico do `package-lock.json`) e instruir o Dependabot a ignorar atualizações *major* do `typescript` até o `typescript-eslint` aceitar a 7.x:
+> **Correção (aberta no [PR #9](https://github.com/tirolasca/Autobots5/pull/9), aguardando merge):** voltar `typescript` para `~6.0.3` (a versão que funcionava; ela está no histórico do `package-lock.json`) e instruir o Dependabot a ignorar atualizações *major* do `typescript` até o `typescript-eslint` aceitar a 7.x:
 >
 > ```yaml
 > # .github/dependabot.yml, no bloco do ecossistema npm
@@ -97,7 +97,7 @@ A diferença entre o PostgreSQL de produção (18) e o do CI e do compose (19) e
 | Dependabot | Maven, npm, GitHub Actions e Docker (backend e frontend), semanalmente |
 
 > [!NOTE]
-> **Arquivo estranho no repositório.** Existe `frontend/npm-audit.json`, um relatório de `npm audit` salvo em UTF-16 que apareceu no commit "Update project description in README.md". Ele aponta uma vulnerabilidade crítica em `cross-spawn` (faixa 7.0.0 a 7.0.6) na árvore de **desenvolvimento**; a auditoria só de produção não encontra nada. Parece um arquivo gerado por engano: o ideal é removê-lo e tratar o `cross-spawn` com `npm audit fix`, já que há correção disponível.
+> **Arquivo estranho no repositório.** Existe `frontend/npm-audit.json`, um relatório de `npm audit` salvo em UTF-16 que apareceu no commit "Update project description in README.md". Ele aponta uma vulnerabilidade crítica em `cross-spawn` (faixa 7.0.0 a 7.0.6) na árvore de **desenvolvimento**; a auditoria só de produção não encontra nada. Parece um arquivo gerado por engano: o ideal é removê-lo e tratar o `cross-spawn` com `npm audit fix`, já que há correção disponível. O [PR #9](https://github.com/tirolasca/Autobots5/pull/9) já remove o arquivo; o `cross-spawn` fica para outro PR.
 
 ## Como atualizar com segurança
 

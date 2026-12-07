@@ -29,7 +29,7 @@ Endereço do front: `https://autobotsbr.vercel.app`. Como os deploys novos falha
 
 ### O que está fora de sintonia
 
-1. **Build do front-end quebrado.** O TypeScript 7.0.2 conflita com o `typescript-eslint` (peer `typescript <6.1.0`); `npm ci`/`npm install` falha no CI, na Vercel e localmente. Detalhes e correção em [DEPENDENCIAS.md](DEPENDENCIAS.md).
+1. **Build do front-end quebrado.** O TypeScript 7.0.2 conflita com o `typescript-eslint` (peer `typescript <6.1.0`); `npm ci`/`npm install` falha no CI, na Vercel e localmente. A correção está no [PR #9](https://github.com/tirolasca/Autobots5/pull/9), aguardando merge. Detalhes e correção em [DEPENDENCIAS.md](DEPENDENCIAS.md).
 2. **Render atrás da `main`.** O deploy ativo é de 04/12/2026. Desde então entrou na `main` o `DadosIniciaisProducao` (carga demonstrativa opcional por `APP_DEMO_DATA_ENABLED`, PR #5), que **ainda não existe na API publicada**; essa variável também não está definida no serviço. Para publicar, use **Manual Deploy** no Render (o `deploy.yml` não dispara enquanto o CI estiver vermelho).
 3. **Dois caminhos de deploy do front.** A integração Git da Vercel já publica a cada push, inclusive com o CI vermelho, e o `deploy.yml` tem um job `frontend-vercel` que publicaria o mesmo commit de novo. Escolha um dos dois (veja a seção 4).
 
@@ -56,7 +56,7 @@ Detalhes de migrações, tabelas e limites estão em [BANCO-DE-DADOS.md](BANCO-D
 
 ## 2. API no Render
 
-O `render.yaml` na raiz descreve o serviço (blueprint): Docker, contexto `./backend`, plano `free`, health check em `/actuator/health`, `autoDeploy: false`.
+O `render.yaml` na raiz descreve o serviço (blueprint): Docker, contexto `./backend`, plano `free`, health check em `/actuator/health` e deploy automático desligado hoje (`autoDeploy: false`). O [PR #10](https://github.com/tirolasca/Autobots5/pull/10) troca isso por `autoDeployTrigger: checksPass`: o Render passa a publicar sozinho a cada push na `main`, depois que os checks do GitHub ficam verdes. Como o `deploy.yml` também aciona o Render por *deploy hook*, o mesmo commit passa a ter dois gatilhos de deploy; é redundante, mas inofensivo.
 
 1. No Render, **New → Blueprint** e escolha o repositório `tirolasca/Autobots5`.
 2. Preencha no painel as variáveis marcadas como `sync: false` (valores secretos ou do ambiente):

@@ -62,7 +62,7 @@ Junto vêm uma empresa, mercadoria, serviços, um veículo e duas vendas, o sufi
 | Front: cobertura | `npm run test:coverage` | |
 | Front: E2E | `npm run e2e` | Playwright com **API simulada** (`page.route`); valida interface, navegação e regras de acesso, mas não substitui testar contra o backend real |
 | Front: lint e tipos | `npm run lint` · `npm run typecheck` | |
-| Front: formatação | `npm run format:check` (ou `npm run format` para corrigir) | Prettier |
+| Front: formatação | `npm run format:check` (ou `npm run format` para corrigir) | Prettier. Hoje o `format:check` acusa 70 arquivos já existentes e não faz parte do CI |
 | Auditoria de dependências | `npm run audit:prod` | `npm audit` só de produção, nível alto |
 
 Para subir um PostgreSQL só para o teste de migração:

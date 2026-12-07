@@ -78,7 +78,7 @@ Os detalhes de camadas, modelo de dados e fluxos estão em [docs/ARQUITETURA.md]
 | Frontend | Vercel (projeto `frontend`, domínio `autobotsbr.vercel.app`) | Deploys automáticos pelo GitHub. Os **3 mais recentes falharam** (conflito de dependências, veja abaixo); o último que passou é anterior à atualização do TypeScript |
 
 > [!WARNING]
-> **Build do front-end quebrado na `main`.** O TypeScript 7.0.2 (PR #4 do Dependabot) conflita com o `typescript-eslint`, e `npm ci` falha. O CI está vermelho e a Vercel não publica novas versões até isso ser corrigido. Causa, correção recomendada e detalhes em [docs/DEPENDENCIAS.md](docs/DEPENDENCIAS.md).
+> **Build do front-end quebrado na `main`.** O TypeScript 7.0.2 (PR #4 do Dependabot) conflita com o `typescript-eslint`, e `npm ci` falha. O CI está vermelho e a Vercel não publica novas versões até isso ser corrigido. Causa e detalhes em [docs/DEPENDENCIAS.md](docs/DEPENDENCIAS.md). A correção está no [PR #9](https://github.com/tirolasca/Autobots5/pull/9), aguardando merge.
 
 > [!NOTE]
 > Planos gratuitos hibernam serviços ociosos: a primeira requisição depois de um período parado pode demorar.
