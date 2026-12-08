@@ -29,8 +29,6 @@
 
 O Autobots é uma plataforma web para gerir uma loja de manutenção veicular e venda de autopeças. Uma única instalação atende várias **empresas**, e cada empresa mantém seus clientes, funcionários, fornecedores, veículos, mercadorias, serviços e vendas. A API REST usa autenticação por **JWT** e autorização por perfil; a interface em React consome essa API e oculta o que o perfil do usuário não pode usar.
 
-O projeto nasceu em atividades do prof. Gerson Penha e evoluiu por cinco etapas: CRUDs (ATVI), HATEOAS (ATVII), novo modelo de classes (ATVIII), JWT (ATVIV) e, nesta (ATVV), o produto completo com front-end, Docker, CI/CD e deploy.
-
 ### Destaques
 
 | | |
