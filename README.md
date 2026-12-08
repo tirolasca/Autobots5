@@ -52,7 +52,7 @@ flowchart LR
     U([Navegador]) -- HTTPS --> V["Frontend<br/>React + Vite<br/><b>Vercel</b>"]
     V -- "Bearer JWT" --> R["API<br/>Spring Boot 4 · Java 27<br/><b>Render</b> (Docker)"]
     R -- "JDBC + TLS" --> N[("PostgreSQL 19<br/><b>Neon</b>")]
-    GH[GitHub Actions] -. "CI, depois deploy hook" .-> R
+    GH[GitHub Actions] -. "CI e CodeQL (checks)" .-> R
     GH -. "vercel deploy --prebuilt" .-> V
 ```
 
@@ -188,13 +188,13 @@ flowchart LR
         B --> D[Build das imagens Docker]
         F --> D
     end
-    CI -- "verde na main" --> DEP
-    subgraph DEP ["Workflow Deploy (ambiente production)"]
+    CI -. "só manual" .-> DEP
+    subgraph DEP ["Workflow Deploy (manual, ambiente production)"]
         R["Deploy hook do Render<br/>+ espera /actuator/health"] --> VC["Build e deploy na Vercel"]
     end
 ```
 
-O workflow de deploy só roda depois de um CI verde na `main` (ou manualmente) e usa o ambiente `production` do GitHub. A Vercel, porém, também publica o front-end por conta própria pela integração com o GitHub, sem esperar o CI; veja [docs/DEPLOY.md](docs/DEPLOY.md#4-github-actions). O Dependabot abre PRs semanais para Maven, npm, GitHub Actions e Docker, e o CodeQL analisa Java, TypeScript e os workflows.
+Os deploys acontecem sozinhos: o Render publica depois dos checks do GitHub (`autoDeployTrigger: checksPass`) e a Vercel pela integração com o Git, sem esperar o CI. O workflow `deploy.yml` ficou só como caminho **manual** alternativo e usa o ambiente `production` do GitHub; veja [docs/DEPLOY.md](docs/DEPLOY.md#4-github-actions). O Dependabot abre PRs semanais para Maven, npm, GitHub Actions e Docker, e o CodeQL analisa Java, TypeScript e os workflows.
 
 ---
 

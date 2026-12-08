@@ -90,7 +90,13 @@ Em produção o banco começa sem usuários. A API cria o primeiro ADMINISTRADOR
 1. não existe nenhum usuário no banco; e
 2. `BOOTSTRAP_ADMIN_USER` está definido e `BOOTSTRAP_ADMIN_PASSWORD` tem **ao menos 12 caracteres**.
 
-Depois do primeiro login, troque a senha e remova as duas variáveis do painel da plataforma. Sem elas, e com o banco vazio, a API sobe normalmente e registra um aviso no log.
+Depois do primeiro login, troque a senha e remova as duas variáveis do painel da plataforma. **Mudar `BOOTSTRAP_ADMIN_PASSWORD` depois que o admin existe não tem efeito**: a senha já está gravada (com hash) no banco. Sem elas, e com o banco vazio, a API sobe normalmente e registra um aviso no log.
+
+## Neon Auth (Better Auth)
+
+O projeto do Neon tem o **Neon Auth** (Better Auth) ligado, com e-mail e senha, Google compartilhado e o plugin de organizações. Ele guarda usuários e sessões no esquema `neon_auth` do mesmo banco e publica um JWKS (`.../neondb/auth/.well-known/jwks.json`). **A API e o front não o usam**: o login continua sendo `POST /login` com usuário e senha próprios e JWT assinado pela API (HS256). Ligá-lo não muda nada no login atual.
+
+Enquanto não for integrado, mantenha o cadastro desligado (`allow_sign_up: false`) ou o serviço desativado, para ninguém criar contas nele. Uma integração real exigiria validar os JWT do Neon Auth na API (como *resource server*, via JWKS) e mapear cada conta a um perfil do sistema, o que muda o modelo de autenticação descrito neste documento.
 
 ## CSRF
 

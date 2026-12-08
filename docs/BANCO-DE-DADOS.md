@@ -18,7 +18,7 @@ Estado verificado em 08/12/2026:
 
 | Item | Valor |
 |---|---|
-| Projeto | `Autobots-pg19` |
+| Projeto | `Autobots` (PostgreSQL 19) |
 | Região | AWS `us-west-2` (mesma costa do Render em Oregon, o que mantém a latência baixa) |
 | Versão | PostgreSQL 19.0 |
 | Branch | `production` (padrão e único) |
