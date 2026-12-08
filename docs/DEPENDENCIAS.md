@@ -67,11 +67,10 @@ Node 26 ou superior é exigido (`engines`). Nenhuma dependência em alfa, beta o
 | Item | Versão |
 |---|---|
 | Node (CI, Dockerfile, Vercel) | 26 |
-| PostgreSQL no **Neon** (produção) | 18 |
-| PostgreSQL no CI e no `docker compose` | 19 (`postgres:19-alpine`) |
+| PostgreSQL no **Neon** (produção), no CI e no `docker compose` | 19 (`postgres:19-alpine` no CI e no compose) |
 | GitHub Actions | `checkout` v6, `setup-java` v6, `setup-node` v7, `upload-artifact` v7 |
 
-A diferença entre o PostgreSQL de produção (18) e o do CI e do compose (19) está explicada em [BANCO-DE-DADOS.md](BANCO-DE-DADOS.md).
+Sobre a migração do Neon de 18 para 19, veja [BANCO-DE-DADOS.md](BANCO-DE-DADOS.md).
 
 ## Auditoria
 

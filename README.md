@@ -51,7 +51,7 @@ O Autobots é uma plataforma web para gerir uma loja de manutenção veicular e 
 flowchart LR
     U([Navegador]) -- HTTPS --> V["Frontend<br/>React + Vite<br/><b>Vercel</b>"]
     V -- "Bearer JWT" --> R["API<br/>Spring Boot 4 · Java 27<br/><b>Render</b> (Docker)"]
-    R -- "JDBC + TLS" --> N[("PostgreSQL 18<br/><b>Neon</b>")]
+    R -- "JDBC + TLS" --> N[("PostgreSQL 19<br/><b>Neon</b>")]
     GH[GitHub Actions] -. "CI, depois deploy hook" .-> R
     GH -. "vercel deploy --prebuilt" .-> V
 ```
@@ -64,7 +64,7 @@ Os detalhes de camadas, modelo de dados e fluxos estão em [docs/ARQUITETURA.md]
 |---|---|
 | **Backend** | Java 27, Spring Boot 4.2, Spring Security, Spring Data JPA, Spring HATEOAS, Flyway, Actuator, Micrometer (Prometheus), Lombok |
 | **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 8, TanStack Query, React Hook Form + Zod, Recharts, Radix UI |
-| **Banco** | PostgreSQL 18 no Neon (produção); H2 em memória (desenvolvimento e testes) |
+| **Banco** | PostgreSQL 19 no Neon (produção); H2 em memória (desenvolvimento e testes) |
 | **Testes** | JUnit + Spring Boot Test (backend), Vitest + Testing Library (unitários), Playwright (E2E) |
 | **Infra** | Docker, Docker Compose, GitHub Actions, Render, Vercel, Neon |
 
@@ -217,4 +217,4 @@ O workflow de deploy só roda depois de um CI verde na `main` (ou manualmente) e
 - Segredos (`JWT_SECRET`, senhas do banco) ficam em variáveis de ambiente; nada sensível é versionado. O `.env` está no `.gitignore`.
 - Em produção as respostas de erro do framework não trazem stack trace nem mensagem interna (`server.error.*=never`).
 - O front-end guarda o token só em memória e `sessionStorage`, com CSP restritiva e cabeçalhos de segurança.
-- **Pendência conhecida:** `/login` ainda não limita tentativas. Em produção, use a proteção do provedor ou adicione um limitador (Bucket4j, por exemplo).
+- **Limite de tentativas:** `/login` bloqueia por 15 min após 5 falhas do mesmo usuário (ou 30 do mesmo IP) e responde `429` com `Retry-After`. Veja [docs/AUTENTICACAO.md](docs/AUTENTICACAO.md#limite-de-tentativas-de-login).

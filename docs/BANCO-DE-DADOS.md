@@ -4,23 +4,23 @@ O Autobots usa **PostgreSQL**. Em produção ele roda no **Neon**; em desenvolvi
 
 | Ambiente | Banco | Como o schema nasce |
 |---|---|---|
-| Produção (Render + Neon) | PostgreSQL 18 | Flyway (`db/migration`); Hibernate só **valida** (`ddl-auto=validate`) |
+| Produção (Render + Neon) | PostgreSQL 19 | Flyway (`db/migration`); Hibernate só **valida** (`ddl-auto=validate`) |
 | `docker compose` | PostgreSQL 19 (`postgres:19-alpine`) | Flyway, igual à produção |
 | CI | PostgreSQL 19 (service container) | Flyway + validação do Hibernate |
 | Desenvolvimento local (`dev`) e testes | H2 em memória | Hibernate (`ddl-auto=update`); Flyway desligado |
 
-> [!WARNING]
-> **Versões diferentes entre ambientes.** O Neon do projeto está em PostgreSQL **18**, enquanto o compose e o CI usam a **19**. O schema atual (tipos básicos, `IDENTITY`, índices B-tree) roda nas duas, mas ao adotar um recurso novo do 19 em uma migração, confirme antes que o Neon o suporta. A alternativa simples é fixar `postgres:18-alpine` no compose e no CI.
+> [!NOTE]
+> **Mesma versão em todos os ambientes.** Produção, compose e CI usam PostgreSQL **19**. O projeto do Neon é fixo na versão escolhida na criação: para mudar de major é preciso criar outro projeto e migrar os dados (foi o que se fez de 18 para 19 em 08/12/2026, quando o banco só tinha o admin inicial). Alterar o host exige trocar `DATABASE_URL` no `render.yaml` e `DB_PASSWORD` no painel do Render.
 
 ## Neon
 
-Estado verificado em 07/12/2026:
+Estado verificado em 08/12/2026:
 
 | Item | Valor |
 |---|---|
-| Projeto | `Autobots` |
+| Projeto | `Autobots-pg19` |
 | Região | AWS `us-west-2` (mesma costa do Render em Oregon, o que mantém a latência baixa) |
-| Versão | PostgreSQL 18 |
+| Versão | PostgreSQL 19.0 |
 | Branch | `production` (padrão e único) |
 | Banco / papel | `neondb` / `neondb_owner` |
 | Compute | Autoscaling entre 0,25 e 2 CU (configuração do projeto) |

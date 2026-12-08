@@ -184,6 +184,27 @@ class SegurancaTests {
 	}
 
 	@Test
+	void loginBloqueiaAposVariasSenhasErradasMesmoComASenhaCerta() throws Exception {
+		// IP fictício só deste teste, para não afetar o contador de IP dos demais
+		String ip = "203.0.113.77";
+		for (int i = 0; i < 5; i++) {
+			assertEquals(401, tentarLogin("admin-ataque-teste", "errada" + i, ip).getStatus());
+		}
+		MockHttpServletResponse bloqueada = tentarLogin("admin-ataque-teste", "errada", ip);
+		assertEquals(429, bloqueada.getStatus());
+		assertNotNull(bloqueada.getHeader(HttpHeaders.RETRY_AFTER));
+		assertTrue(Long.parseLong(bloqueada.getHeader(HttpHeaders.RETRY_AFTER)) > 0);
+		assertTrue(bloqueada.getContentAsString().contains("Muitas tentativas"));
+		// o bloqueio de um nome não atinge quem tem outro nome
+		assertEquals(200, login("admin", "admin123").getStatus());
+	}
+
+	private MockHttpServletResponse tentarLogin(String nomeUsuario, String senha, String ip) throws Exception {
+		return mvc.perform(MockMvcRequestBuilders.post("/login").header("X-Forwarded-For", ip)
+				.contentType(MediaType.APPLICATION_JSON).content(json(nomeUsuario, senha))).andReturn().getResponse();
+	}
+
+	@Test
 	void loginEPublicoEDevolveTokenNoCabecalhoENoCorpo() throws Exception {
 		MockHttpServletResponse resposta = login("admin", "admin123");
 		assertEquals(200, resposta.getStatus());

@@ -59,6 +59,7 @@ Resposta do login:
 | `401` | Sem token, token inválido ou expirado |
 | `403` | Token válido, mas o perfil não pode fazer a operação |
 | `404` | Recurso inexistente (para quem tem acesso total; os demais recebem `403`) |
+| `429` | Só em `/login`: muitas tentativas que falharam; veja `Retry-After` (segundos) |
 | `409` | Valor duplicado em campo único, campo obrigatório ausente, ou item já associado a outra empresa |
 
 Formato dos erros:
