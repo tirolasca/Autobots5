@@ -217,4 +217,4 @@ O workflow de deploy só roda depois de um CI verde na `main` (ou manualmente) e
 - Segredos (`JWT_SECRET`, senhas do banco) ficam em variáveis de ambiente; nada sensível é versionado. O `.env` está no `.gitignore`.
 - Em produção as respostas de erro do framework não trazem stack trace nem mensagem interna (`server.error.*=never`).
 - O front-end guarda o token só em memória e `sessionStorage`, com CSP restritiva e cabeçalhos de segurança.
-- **Pendência conhecida:** `/login` ainda não limita tentativas. Em produção, use a proteção do provedor ou adicione um limitador (Bucket4j, por exemplo).
+- **Limite de tentativas:** `/login` bloqueia por 15 min após 5 falhas do mesmo usuário (ou 30 do mesmo IP) e responde `429` com `Retry-After`. Veja [docs/AUTENTICACAO.md](docs/AUTENTICACAO.md#limite-de-tentativas-de-login).
