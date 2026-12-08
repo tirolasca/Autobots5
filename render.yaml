@@ -10,8 +10,10 @@ services:
     dockerContext: ./backend
     plan: free
 
-    healthCheckPath: /actuator/health
-    autoDeploy: false
+    healthCheckPath:
+      /actuator/health
+      # Publica sozinho a cada push na main, mas só depois que os checks do GitHub (CI) passam.
+    autoDeployTrigger: checksPass
 
     envVars:
       - key: SPRING_PROFILES_ACTIVE
@@ -19,7 +21,7 @@ services:
 
       # PostgreSQL Neon
       - key: DATABASE_URL
-        value: "jdbc:postgresql://ep-young-art-arkpycuo.c-4.us-west-2.aws.neon.tech:5432/neondb?sslmode=require"
+        value: 'jdbc:postgresql://ep-young-art-arkpycuo.c-4.us-west-2.aws.neon.tech:5432/neondb?sslmode=require'
 
       - key: DB_USERNAME
         value: neondb_owner
@@ -47,7 +49,7 @@ services:
         value: America/Sao_Paulo
 
       - key: DB_POOL_SIZE
-        value: "5"
+        value: '5'
 
       - key: MANAGEMENT_ENDPOINTS_INCLUDE
         value: health,info
