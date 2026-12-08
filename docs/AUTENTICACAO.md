@@ -92,6 +92,13 @@ Em produção o banco começa sem usuários. A API cria o primeiro ADMINISTRADOR
 
 Depois do primeiro login, troque a senha e remova as duas variáveis do painel da plataforma. Sem elas, e com o banco vazio, a API sobe normalmente e registra um aviso no log.
 
+## CSRF
+
+Desde o [PR #13](https://github.com/tirolasca/Autobots5/pull/13) (autofix do alerta 1 do CodeQL, "Disabled Spring CSRF protection"), a proteção CSRF do Spring está **ligada**, com exceção apenas de `/login`, `/error`, `/actuator/health`, `/actuator/health/**` e `/actuator/info`. Antes, estava desabilitada, o que é o desenho comum para uma API stateless que autentica por cabeçalho `Authorization` e não usa cookies: CSRF explora credenciais que o navegador envia sozinho, e o `Bearer` não é enviado sozinho.
+
+> [!WARNING]
+> O front-end não envia token CSRF. Pelo comportamento padrão do Spring Security, isso deve fazer `POST`, `PUT` e `DELETE` autenticados (fora das exceções acima) retornarem `403`. É uma inferência a partir do código; **não foi testada contra a API publicada**, e os testes do backend não cobrem escritas autenticadas. Confirme antes de depender disso. Caminhos possíveis: voltar a desabilitar o CSRF e dispensar o alerta justificando o uso exclusivo de `Bearer`, ou ignorar o CSRF nas requisições que trazem o cabeçalho `Authorization`.
+
 ## Pendências de segurança
 
 > [!WARNING]
