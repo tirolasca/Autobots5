@@ -1,10 +1,8 @@
 name: Deploy
-# Só executa depois que o CI da branch main termina com sucesso. Nenhum deploy automático sem validação.
+# Só roda manualmente (Actions > Deploy > Run workflow). O Render publica sozinho após os checks
+# (autoDeployTrigger: checksPass) e a Vercel pela integração com o Git; este fluxo fica como
+# caminho manual alternativo e exige os secrets/variáveis descritos em docs/DEPLOY.md.
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 permissions: { contents: read }
 

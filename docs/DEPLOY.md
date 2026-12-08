@@ -15,13 +15,13 @@ flowchart LR
 
 ## Estado verificado
 
-Conferido pelos painéis e APIs das plataformas, somente leitura: Render, Vercel e GitHub Actions em 08/12/2026; Neon em 07/12/2026.
+Conferido pelos painéis e APIs das plataformas, somente leitura: Render, Vercel, Neon e GitHub Actions em 08/12/2026.
 
 | Camada | Plataforma | Situação |
 |---|---|---|
-| Banco | Neon | Projeto `Autobots-pg19` (AWS us-west-2, PostgreSQL 19.0, branch `production`). Flyway aplicou a V1 com sucesso; 27 tabelas. O projeto antigo `Autobots` (PostgreSQL 18) segue existindo só como reserva de retorno |
-| API | Render | Serviço `autobots-api` (web service Docker, plano free, Oregon, branch `main`). Deploy automático **ligado** com `autoDeployTrigger: checksPass`. Último deploy `live`, do commit `2952299` (o mais recente da `main`, 08/12/2026), que já inclui o PR #13. As variáveis de ambiente esperadas foram conferidas em 07/12 (só os nomes, nunca os valores) |
-| Front | Vercel | Projeto `frontend` (Vite, Node 26.x) no time `tirolascas-projects`, com os domínios `autobotsbr.vercel.app` e `frontend-tirolascas-projects.vercel.app`. Os deploys acontecem pela **integração com o GitHub**. Os 6 deploys mais recentes terminaram `READY`; o último de produção é do commit `2952299`. Os `ERESOLVE` de 07/12 foram resolvidos pelo PR #9 |
+| Banco | Neon | Projeto `Autobots` (id `patient-dawn-35900519`, AWS us-west-2, PostgreSQL 19.0, branch `production`), renomeado por você depois da migração; o projeto antigo (PostgreSQL 18) foi removido. Flyway aplicou a V1 (27 tabelas). **Neon Auth (Better Auth) ligado** na branch, mas a API não o usa (veja abaixo) |
+| API | Render | Serviço `autobots-api` (web service Docker, plano free, Oregon, branch `main`). Deploy automático com `autoDeployTrigger: checksPass`. Último deploy `live`, do commit `c13094c` (PR #17), conectado ao banco novo. Variáveis esperadas presentes (só os nomes foram lidos) |
+| Front | Vercel | Projeto `frontend` (Vite, Node 26.x) no time `tirolascas-projects`, domínios `autobotsbr.vercel.app` e `frontend-tirolascas-projects.vercel.app`. Deploys pela **integração com o GitHub**; os 3 últimos de produção (inclusive o do commit `c13094c`) estão `READY`. **Integração Neon instalada** (veja abaixo) |
 
 Endereço da API: `https://autobots-api-ro4c.onrender.com`
 
@@ -29,9 +29,10 @@ Endereço do front: `https://autobotsbr.vercel.app`. Essa URL não foi aberta ne
 
 ### O que está fora de sintonia
 
-1. **CSRF bloqueando escritas.** O [PR #13](https://github.com/tirolasca/Autobots5/pull/13) trocou `csrf.disable()` por uma lista de exceções sem as requisições com `Bearer`, e foi publicado no Render (commit `2952299` em diante). O CI confirmou o efeito: 10 testes de `SegurancaTests` receberam `403` em `POST`/`PUT`/`DELETE` autenticados. Correção no [PR #16](https://github.com/tirolasca/Autobots5/pull/16); **até ele ser mesclado e publicado, o cadastro, a edição e a exclusão pelo front falham na API em produção** (leituras funcionam). Detalhes em [AUTENTICACAO.md](AUTENTICACAO.md#csrf).
-2. **CI recém-reativado.** O `ci.yml` tinha YAML inválido (`group: ci-${{ github.ref }}` sem aspas) e todas as execuções terminavam com 0 jobs; o [PR #14](https://github.com/tirolasca/Autobots5/pull/14) corrigiu isso. Agora que roda de verdade, o job do backend falha por causa do item 1; o do frontend passa. Enquanto o CI estiver vermelho, o `deploy.yml` (que espera o CI) não dispara e o `checksPass` do Render só enxerga o CodeQL.
-3. **Dois caminhos de deploy.** A integração Git da Vercel publica a cada push, e o `deploy.yml` tem um job `frontend-vercel` que publicaria o mesmo commit de novo. No Render acontece o mesmo: o `autoDeployTrigger` publica pelos checks e o `deploy.yml` aciona o *deploy hook*. É redundante, mas inofensivo; escolha um dos dois (veja a seção 4).
+1. **Login do administrador inicial.** O admin foi criado na subida de 08/12 às 10:43 com a senha de `BOOTSTRAP_ADMIN_PASSWORD` daquele momento. Essas variáveis só valem com o banco **sem nenhum usuário**; trocar a variável no Render depois **não altera a senha já gravada**. Quem tentou entrar com a senha nova recebeu `401` (5 tentativas em 08/12, e `ultimo_acesso` continua nulo). Veja o passo a passo em [Solução de problemas](#solução-de-problemas).
+2. **Integração Neon na Vercel injetou `DATABASE_URL` no projeto do front.** O front é uma SPA estática e não conecta ao banco; a Vercel marcou as variáveis de produção com o aviso `readable-secret`. Remova `DATABASE_URL` e `DATABASE_URL_UNPOOLED` do projeto `frontend` (Settings → Environment Variables) ou limite a integração a projetos que realmente usem o banco.
+3. **Neon Auth está ligado com cadastro aberto** (`allow_sign_up: true`, Google compartilhado e plugin de organizações). Hoje ninguém o usa, então qualquer pessoa que descobrir a URL pode criar contas nele (sem acesso à API). Desligue o cadastro ou o serviço enquanto não houver integração; veja [AUTENTICACAO.md](AUTENTICACAO.md#neon-auth-better-auth).
+4. **Dois caminhos de deploy.** O `deploy.yml` ficou **só manual** (antes falhava a cada push por falta do secret `RENDER_DEPLOY_HOOK_URL`), porque o Render e a Vercel já publicam sozinhos.
 
 > [!NOTE]
 > A saúde da API (`/actuator/health`) não foi consultada diretamente nesta verificação: o ambiente não tinha permissão para chamar o endereço. Use o [checklist de verificação](#verificação-pós-deploy) abaixo para confirmar.
@@ -101,7 +102,7 @@ A CSP do front permite `connect-src 'self' https:`, então a chamada à API em o
 |---|---|---|
 | `ci.yml` | push na `main` e toda PR | Backend (testes com Postgres real e Flyway), frontend (audit, lint, tipos, testes, build, E2E) e build das duas imagens Docker |
 | `codeql.yml` | push e PR na `main`, e toda segunda-feira | Análise estática de Java, TypeScript e dos workflows |
-| `deploy.yml` | após **CI verde** na `main`, ou manualmente | Dispara o Render, espera `/actuator/health` ficar `UP` (até 10 min) e então publica o front na Vercel |
+| `deploy.yml` | **só manualmente** (*Run workflow*) | Dispara o Render, espera `/actuator/health` ficar `UP` (até 10 min) e então publica o front na Vercel. Não roda mais a cada push: o Render e a Vercel já publicam sozinhos |
 
 O `deploy.yml` usa o ambiente `production` do GitHub. Configure nele uma **aprovação obrigatória** se quiser um portão manual antes de publicar.
 
@@ -116,8 +117,8 @@ O `deploy.yml` usa o ambiente `production` do GitHub. Configure nele uma **aprov
 
 `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID` aparecem no arquivo `.vercel/project.json` depois de `npx vercel link` dentro de `frontend/`.
 
-> [!IMPORTANT]
-> O projeto da Vercel **já publica pela integração com o GitHub**, a cada push na `main`, sem esperar o CI (foi o que aconteceu com o TypeScript 7). O job `frontend-vercel` do `deploy.yml` publicaria o mesmo commit uma segunda vez. Escolha um caminho: (a) manter só a integração Git e remover o job `frontend-vercel` e os secrets `VERCEL_*`; ou (b) desligar o deploy automático na Vercel (**Settings → Git**) e deixar o Actions publicar só depois do CI verde, que é o desenho mais seguro, porque impede publicar uma versão que não passou nos testes.
+> [!NOTE]
+> O Render publica após os checks (`autoDeployTrigger: checksPass`) e a Vercel publica pela integração Git a cada push na `main`, sem esperar o CI. O `deploy.yml` manual só é necessário se você quiser um portão próprio; nesse caso desligue o deploy automático da Vercel em **Settings → Git** para não publicar duas vezes.
 
 Não foi possível confirmar se esses secrets e variáveis já existem no repositório.
 
@@ -199,6 +200,8 @@ No front: abra a URL da Vercel, faça login e confira o indicador de status da A
 | API não sobe: `jwt.secret` curto | `JWT_SECRET` com menos de 32 caracteres | Gere outro com `openssl rand -base64 48` |
 | `401` em todas as rotas | Token expirado, ou `JWT_SECRET` mudou (tokens antigos deixam de valer) | Faça login de novo |
 | Login impossível, banco vazio | `BOOTSTRAP_ADMIN_*` não definidas | Defina as duas variáveis (senha com 12+ caracteres) e reinicie |
+| `401` no login do admin, mas a senha do Render está certa | O admin já existia: `BOOTSTRAP_ADMIN_PASSWORD` só vale com o banco sem usuários | Entre com a senha com que o admin foi criado e troque-a pela API (`PUT` na credencial); ou, se não houver dados, apague o usuário e a credencial no Neon e reinicie o serviço para recriá-lo com a senha atual |
+| `429` no login | 5 falhas do mesmo usuário (ou 30 do IP) em 15 min | Aguarde o `Retry-After`; reiniciar o serviço zera o contador |
 | Conexão recusada ou encerrada no Neon | Credenciais erradas ou `sslmode` ausente | Confirme `DATABASE_URL` com `sslmode=require` e a senha do papel |
 
 Logs: no painel do Render (**Logs**), em JSON no formato ECS, com o `requestId` de cada requisição. Para voltar a uma versão anterior, use **Rollback** na lista de deploys do Render ou da Vercel.
