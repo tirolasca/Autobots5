@@ -94,10 +94,13 @@ Depois do primeiro login, troque a senha e remova as duas variáveis do painel d
 
 ## CSRF
 
-Desde o [PR #13](https://github.com/tirolasca/Autobots5/pull/13) (autofix do alerta 1 do CodeQL, "Disabled Spring CSRF protection"), a proteção CSRF do Spring está **ligada**, com exceção apenas de `/login`, `/error`, `/actuator/health`, `/actuator/health/**` e `/actuator/info`. Antes, estava desabilitada, o que é o desenho comum para uma API stateless que autentica por cabeçalho `Authorization` e não usa cookies: CSRF explora credenciais que o navegador envia sozinho, e o `Bearer` não é enviado sozinho.
+CSRF explora credenciais que o navegador envia sozinho, como cookies. Esta API não usa cookie nem sessão: quem autentica é o cabeçalho `Authorization: Bearer`, que um site de terceiros não consegue anexar. Por isso a proteção do Spring fica assim (`Seguranca.java`):
 
-> [!WARNING]
-> O front-end não envia token CSRF. Pelo comportamento padrão do Spring Security, isso deve fazer `POST`, `PUT` e `DELETE` autenticados (fora das exceções acima) retornarem `403`. É uma inferência a partir do código; **não foi testada contra a API publicada**, e os testes do backend não cobrem escritas autenticadas. Confirme antes de depender disso. Caminhos possíveis: voltar a desabilitar o CSRF e dispensar o alerta justificando o uso exclusivo de `Bearer`, ou ignorar o CSRF nas requisições que trazem o cabeçalho `Authorization`.
+- **Dispensada** para requisições com `Authorization: Bearer ...`, para `/login`, `/error`, `/actuator/health`, `/actuator/health/**` e `/actuator/info`.
+- **Exigida** nas demais. Na prática, uma escrita (`POST`, `PUT`, `DELETE`) sem nenhum cabeçalho `Authorization` recebe `403` (e não `401`); leituras sem token continuam recebendo `401`.
+
+> [!NOTE]
+> **Histórico.** O alerta do CodeQL "Disabled Spring CSRF protection" levou ao [PR #13](https://github.com/tirolasca/Autobots5/pull/13), que trocou `csrf.disable()` por uma lista de exceções sem incluir as requisições com `Bearer`. Isso derrubou todas as escritas autenticadas com `403` (10 testes de `SegurancaTests` falharam no CI). O [PR #16](https://github.com/tirolasca/Autobots5/pull/16) incluiu a exceção para `Bearer` e o teste `escritasExigemBearerEsemEleSaoRecusadasPeloCsrf`.
 
 ## Pendências de segurança
 
