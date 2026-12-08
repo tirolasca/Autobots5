@@ -79,9 +79,7 @@ Os detalhes de camadas, modelo de dados e fluxos estão em [docs/ARQUITETURA.md]
 | Frontend | Vercel (projeto `frontend`, domínio `autobotsbr.vercel.app`) | Deploys automáticos pelo GitHub. Os 6 mais recentes terminaram `READY`, o último do commit `2952299` |
 
 > [!WARNING]
-> **Dois pontos pedem atenção na `main`** (detalhes em [docs/DEPLOY.md](docs/DEPLOY.md#o-que-está-fora-de-sintonia)):
-> 1. **O CI não está rodando.** O `ci.yml` tem um YAML inválido e o GitHub encerra cada execução com 0 jobs. A correção está no [PR #14](https://github.com/tirolasca/Autobots5/pull/14).
-> 2. **CSRF reativado em produção.** O [PR #13](https://github.com/tirolasca/Autobots5/pull/13) trocou `csrf.disable()` por uma lista de exceções que cobre só `/login` e os endpoints de saúde. Numa API stateless com `Bearer`, isso deve fazer `POST`, `PUT` e `DELETE` autenticados retornarem **403**. Não foi testado contra a API publicada; confirme antes de confiar no front.
+> **Escritas autenticadas estão falhando na API publicada (403).** O [PR #13](https://github.com/tirolasca/Autobots5/pull/13) reativou o CSRF sem exceção para `Bearer`; o CI confirmou com 10 testes falhando. Correção no [PR #16](https://github.com/tirolasca/Autobots5/pull/16). Detalhes em [docs/DEPLOY.md](docs/DEPLOY.md#o-que-está-fora-de-sintonia).
 
 > [!NOTE]
 > Planos gratuitos hibernam serviços ociosos: a primeira requisição depois de um período parado pode demorar.

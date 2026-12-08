@@ -6,6 +6,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
@@ -25,6 +26,8 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import com.autobots.automanager.adaptadores.UserDetailsServiceImpl;
 import com.autobots.automanager.filtros.Autorizador;
 import com.autobots.automanager.jwt.ProvedorJwt;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * Segurança da API: sem sessão (stateless), autenticação por token JWT e
@@ -47,7 +50,12 @@ public class Seguranca {
 	@Bean
 	public SecurityFilterChain cadeiaDeFiltros(HttpSecurity http, ProvedorJwt provedorJwt,
 			UserDetailsServiceImpl servico) throws Exception {
+		// CSRF só vale para credenciais que o navegador envia sozinho (cookies). A API não usa
+		// cookie nem sessão: quem autentica é o cabeçalho "Authorization: Bearer", que um site
+		// de terceiros não consegue anexar. Por isso a verificação é dispensada para requisições
+		// com Bearer, além de /login e dos endpoints de saúde; o resto continua exigindo token CSRF.
 		http.csrf(csrf -> csrf
+				.ignoringRequestMatchers(Seguranca::trazTokenBearer)
 				.ignoringRequestMatchers("/login", "/error", "/actuator/health", "/actuator/health/**", "/actuator/info"))
 				.cors(Customizer.withDefaults())
 				.sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -64,6 +72,12 @@ public class Seguranca {
 						.anyRequest().authenticated())
 				.addFilterBefore(new Autorizador(provedorJwt, servico), UsernamePasswordAuthenticationFilter.class);
 		return http.build();
+	}
+
+	/** Verdadeiro quando a requisição traz "Authorization: Bearer ..." (autenticação sem cookie). */
+	private static boolean trazTokenBearer(HttpServletRequest requisicao) {
+		String cabecalho = requisicao.getHeader(HttpHeaders.AUTHORIZATION);
+		return cabecalho != null && cabecalho.regionMatches(true, 0, "Bearer ", 0, "Bearer ".length());
 	}
 
 	/**

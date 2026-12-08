@@ -172,6 +172,18 @@ class SegurancaTests {
 	}
 
 	@Test
+	void escritasExigemBearerEsemEleSaoRecusadasPeloCsrf() throws Exception {
+		String corpo = "{\"nome\":\"Teste\"}";
+		// sem Authorization, uma escrita nunca chega ao controle (CSRF ou autenticação a barram)
+		for (HttpMethod metodo : List.of(HttpMethod.POST, HttpMethod.PUT, HttpMethod.DELETE)) {
+			int resposta = status(metodo, "/mercadoria/cadastro", null, corpo);
+			assertTrue(resposta == 401 || resposta == 403, metodo + " sem token: " + resposta);
+		}
+		// com Bearer válido, o CSRF não bloqueia: a resposta vem da validação/autorização do controle
+		assertEquals(400, status(HttpMethod.POST, "/mercadoria/cadastro", admin(), "{}"));
+	}
+
+	@Test
 	void loginEPublicoEDevolveTokenNoCabecalhoENoCorpo() throws Exception {
 		MockHttpServletResponse resposta = login("admin", "admin123");
 		assertEquals(200, resposta.getStatus());
