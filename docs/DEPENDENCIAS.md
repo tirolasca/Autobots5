@@ -77,13 +77,13 @@ A diferença entre o PostgreSQL de produção (18) e o do CI e do compose (19) e
 
 | Verificação | Resultado em 08/12/2026 |
 |---|---|
-| `npm audit --omit=dev` (dependências de produção do front) | 0 vulnerabilidades |
+| `npm audit` (front, produção e desenvolvimento) | 0 vulnerabilidades |
 | Auditoria Maven (OWASP `dependency-check` no CI) | Roda no CI com `continue-on-error`: **nunca bloqueia** o pipeline (o NVD limita requisições sem a chave `NVD_API_KEY`), então o relatório precisa ser lido à mão. Não foi executada nesta revisão |
 | CodeQL (Actions, Java e JavaScript/TypeScript) | Executando e verde na `main`; roda em push e PR na `main` e toda segunda-feira |
 | Dependabot | Maven, npm, GitHub Actions e Docker (backend e frontend), semanalmente |
 
 > [!NOTE]
-> O `frontend/npm-audit.json` (relatório de `npm audit` em UTF-16, salvo por engano) foi removido no [PR #9](https://github.com/tirolasca/Autobots5/pull/9). Ele apontava uma vulnerabilidade crítica em `cross-spawn` (7.0.0 a 7.0.6) na árvore de **desenvolvimento**; a auditoria só de produção não encontra nada. O `cross-spawn` segue pendente: `npm audit fix` resolve, já que há correção disponível.
+> O `frontend/npm-audit.json` (relatório de `npm audit` em UTF-16, salvo por engano) foi removido no [PR #9](https://github.com/tirolasca/Autobots5/pull/9). Ele apontava `cross-spawn` (7.0.0 a 7.0.6) na árvore de desenvolvimento; o problema já não aparece na `main`: `npm audit` completo retorna 0 vulnerabilidades em 08/12/2026.
 
 ## Como atualizar com segurança
 
