@@ -21,7 +21,7 @@ services:
 
       # PostgreSQL Neon
       - key: DATABASE_URL
-        value: 'jdbc:postgresql://ep-young-art-arkpycuo.c-4.us-west-2.aws.neon.tech:5432/neondb?sslmode=require'
+        value: 'jdbc:postgresql://ep-dry-darkness-bfd6yp5p.c-5.us-west-2.aws.neon.tech:5432/neondb?sslmode=require'
 
       - key: DB_USERNAME
         value: neondb_owner

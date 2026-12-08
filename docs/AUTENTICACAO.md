@@ -102,9 +102,21 @@ CSRF explora credenciais que o navegador envia sozinho, como cookies. Esta API n
 > [!NOTE]
 > **Histórico.** O alerta do CodeQL "Disabled Spring CSRF protection" levou ao [PR #13](https://github.com/tirolasca/Autobots5/pull/13), que trocou `csrf.disable()` por uma lista de exceções sem incluir as requisições com `Bearer`. Isso derrubou todas as escritas autenticadas com `403` (10 testes de `SegurancaTests` falharam no CI). O [PR #16](https://github.com/tirolasca/Autobots5/pull/16) incluiu a exceção para `Bearer` e o teste `escritasExigemBearerEsemEleSaoRecusadasPeloCsrf`.
 
+## Limite de tentativas de login
+
+`POST /login` frena a adivinhação de senha com dois contadores de falhas (`LimitadorTentativasLogin`), em memória e com janela fixa que começa na primeira falha:
+
+| Contador | Padrão | Variável |
+|---|---|---|
+| Por nome de usuário (existindo ou não) | 5 falhas | `LOGIN_MAX_TENTATIVAS_USUARIO` |
+| Por IP do cliente | 30 falhas | `LOGIN_MAX_TENTATIVAS_IP` |
+| Janela e bloqueio | 900 s (15 min) | `LOGIN_JANELA_SEGUNDOS` |
+
+Ao estourar o limite, o login responde **`429 Too Many Requests`** com o cabeçalho `Retry-After` (segundos) e uma mensagem no campo `erro`, sem sequer conferir a senha, mesmo que ela esteja certa. Um login correto zera o contador do usuário. O front já mostra o campo `erro`.
+
+> [!NOTE]
+> Limites conhecidos: o estado fica na memória de **uma instância** (reiniciar zera; com várias instâncias, cada uma conta separado). O IP vem de `X-Forwarded-For`, cujo primeiro valor pode ser forjado por quem fala direto com a API, então o limite por usuário é o que de fato segura um ataque. E, como em toda proteção por conta, alguém pode **bloquear temporariamente** o login de outro usuário errando a senha dele de propósito. Para ambientes com várias instâncias, use um contador compartilhado (Redis) ou regras de WAF.
+
 ## Pendências de segurança
 
-> [!WARNING]
-> **Não há limitação de tentativas em `/login`.** Um atacante pode tentar senhas sem ser barrado. Em produção, use a proteção do provedor (como as regras do WAF da plataforma) ou adicione um limitador na API, como Bucket4j ou Resilience4j.
-
-Outras melhorias possíveis: revogação de tokens antes da expiração (hoje só a desativação do usuário ou da credencial bloqueia), e *refresh tokens* para sessões longas sem alongar a validade do token de acesso.
+Melhorias possíveis: revogação de tokens antes da expiração (hoje só a desativação do usuário ou da credencial bloqueia), e *refresh tokens* para sessões longas sem alongar a validade do token de acesso.

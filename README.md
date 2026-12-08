@@ -51,7 +51,7 @@ O Autobots é uma plataforma web para gerir uma loja de manutenção veicular e 
 flowchart LR
     U([Navegador]) -- HTTPS --> V["Frontend<br/>React + Vite<br/><b>Vercel</b>"]
     V -- "Bearer JWT" --> R["API<br/>Spring Boot 4 · Java 27<br/><b>Render</b> (Docker)"]
-    R -- "JDBC + TLS" --> N[("PostgreSQL 18<br/><b>Neon</b>")]
+    R -- "JDBC + TLS" --> N[("PostgreSQL 19<br/><b>Neon</b>")]
     GH[GitHub Actions] -. "CI, depois deploy hook" .-> R
     GH -. "vercel deploy --prebuilt" .-> V
 ```
@@ -64,7 +64,7 @@ Os detalhes de camadas, modelo de dados e fluxos estão em [docs/ARQUITETURA.md]
 |---|---|
 | **Backend** | Java 27, Spring Boot 4.2, Spring Security, Spring Data JPA, Spring HATEOAS, Flyway, Actuator, Micrometer (Prometheus), Lombok |
 | **Frontend** | React 19, TypeScript, Vite 8, Tailwind CSS 4, React Router 8, TanStack Query, React Hook Form + Zod, Recharts, Radix UI |
-| **Banco** | PostgreSQL 18 no Neon (produção); H2 em memória (desenvolvimento e testes) |
+| **Banco** | PostgreSQL 19 no Neon (produção); H2 em memória (desenvolvimento e testes) |
 | **Testes** | JUnit + Spring Boot Test (backend), Vitest + Testing Library (unitários), Playwright (E2E) |
 | **Infra** | Docker, Docker Compose, GitHub Actions, Render, Vercel, Neon |
 

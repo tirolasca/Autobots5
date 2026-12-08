@@ -8,7 +8,7 @@ Visão técnica do Autobots: como as peças se conectam, como uma requisição a
 flowchart LR
     U([Navegador]) -- HTTPS --> V["Frontend (SPA)<br/>React + Vite<br/><b>Vercel</b>"]
     V -- "Authorization: Bearer JWT" --> R["API REST (HAL)<br/>Spring Boot 4 · Java 27<br/><b>Render</b>"]
-    R -- "JDBC, sslmode=require" --> N[("PostgreSQL 18<br/><b>Neon</b>")]
+    R -- "JDBC, sslmode=require" --> N[("PostgreSQL 19<br/><b>Neon</b>")]
 ```
 
 | Peça | Responsabilidade | Onde roda |

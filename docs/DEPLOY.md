@@ -8,7 +8,7 @@ flowchart LR
     GH -- "workflow Deploy" --> V
     U([Usuário]) --> V["<b>Vercel</b><br/>Frontend estático<br/>raiz: frontend/"]
     V -- "VITE_API_URL" --> R["<b>Render</b><br/>API Spring Boot (Docker)<br/>raiz: backend/"]
-    R -- "DATABASE_URL" --> N[("<b>Neon</b><br/>PostgreSQL 18")]
+    R -- "DATABASE_URL" --> N[("<b>Neon</b><br/>PostgreSQL 19")]
 ```
 
 **Ordem recomendada:** Neon (banco) → Render (API) → Vercel (front) → voltar ao Render para liberar a origem do front no CORS → configurar o GitHub Actions.
@@ -19,7 +19,7 @@ Conferido pelos painéis e APIs das plataformas, somente leitura: Render, Vercel
 
 | Camada | Plataforma | Situação |
 |---|---|---|
-| Banco | Neon | Projeto `Autobots` (AWS us-west-2, PostgreSQL 18, branch `production`). Flyway aplicou a V1 com sucesso; 26 tabelas de domínio presentes |
+| Banco | Neon | Projeto `Autobots-pg19` (AWS us-west-2, PostgreSQL 19.0, branch `production`). Flyway aplicou a V1 com sucesso; 27 tabelas. O projeto antigo `Autobots` (PostgreSQL 18) segue existindo só como reserva de retorno |
 | API | Render | Serviço `autobots-api` (web service Docker, plano free, Oregon, branch `main`). Deploy automático **ligado** com `autoDeployTrigger: checksPass`. Último deploy `live`, do commit `2952299` (o mais recente da `main`, 08/12/2026), que já inclui o PR #13. As variáveis de ambiente esperadas foram conferidas em 07/12 (só os nomes, nunca os valores) |
 | Front | Vercel | Projeto `frontend` (Vite, Node 26.x) no time `tirolascas-projects`, com os domínios `autobotsbr.vercel.app` e `frontend-tirolascas-projects.vercel.app`. Os deploys acontecem pela **integração com o GitHub**. Os 6 deploys mais recentes terminaram `READY`; o último de produção é do commit `2952299`. Os `ERESOLVE` de 07/12 foram resolvidos pelo PR #9 |
 
@@ -207,6 +207,6 @@ Logs: no painel do Render (**Logs**), em JSON no formato ECS, com o `requestId` 
 
 - **CORS do front.** Não foi possível ler o valor de `CORS_ALLOWED_ORIGINS` no Render (só os nomes das variáveis são visíveis). Confirme que ele contém `https://autobotsbr.vercel.app`, sem barra final; se o front usar outro domínio, inclua-o também.
 - **`render.yaml` com dados do ambiente.** O blueprint traz fixos o host do Neon e o nome do papel (`DATABASE_URL`, `DB_USERNAME`). Não são segredos, mas amarram o blueprint a este banco. Para reaproveitá-lo em outro ambiente, troque-os por `sync: false`.
-- **PostgreSQL 18 no Neon e 19 no CI e no compose.** Veja o aviso em [BANCO-DE-DADOS.md](BANCO-DE-DADOS.md).
-- **Sem limitação de tentativas em `/login`.** Veja [AUTENTICACAO.md](AUTENTICACAO.md).
+- **Projeto Neon antigo.** O `Autobots` (PostgreSQL 18, quase vazio) foi mantido por segurança após a migração para o 19. Depois de alguns dias sem problemas, apague-o no painel do Neon.
+- **Limite de tentativas em `/login`** é por instância e em memória. Veja [AUTENTICACAO.md](AUTENTICACAO.md#limite-de-tentativas-de-login).
 - **Plano gratuito não é para produção real:** hibernação, limites de conexões e de recursos. Revise antes de colocar usuários de verdade.
