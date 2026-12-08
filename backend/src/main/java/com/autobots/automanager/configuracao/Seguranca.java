@@ -47,7 +47,8 @@ public class Seguranca {
 	@Bean
 	public SecurityFilterChain cadeiaDeFiltros(HttpSecurity http, ProvedorJwt provedorJwt,
 			UserDetailsServiceImpl servico) throws Exception {
-		http.csrf(csrf -> csrf.disable())
+		http.csrf(csrf -> csrf
+				.ignoringRequestMatchers("/login", "/error", "/actuator/health", "/actuator/health/**", "/actuator/info"))
 				.cors(Customizer.withDefaults())
 				.sessionManagement(sessao -> sessao.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				// sem token válido: 401 (e não 403) nas rotas protegidas
