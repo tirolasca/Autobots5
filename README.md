@@ -6,13 +6,16 @@
 
 [![CI](https://github.com/tirolasca/Autobots5/actions/workflows/ci.yml/badge.svg)](https://github.com/tirolasca/Autobots5/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/tirolasca/Autobots5/actions/workflows/codeql.yml/badge.svg)](https://github.com/tirolasca/Autobots5/actions/workflows/codeql.yml)
-![Java](https://img.shields.io/badge/Java-27-ED8B00?logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.2-6DB33F?logo=springboot&logoColor=white)
-![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-00E599?logo=postgresql&logoColor=white)
-![Render](https://img.shields.io/badge/API-Render-46E3B7?logo=render&logoColor=black)
-![Vercel](https://img.shields.io/badge/Front-Vercel-000000?logo=vercel&logoColor=white)
+<br>
+
+<img src="docs/assets/badges/badge-java.svg" alt="Java 27" height="24">
+<img src="docs/assets/badges/badge-spring-boot.svg" alt="Spring Boot 4.2" height="24">
+<img src="docs/assets/badges/badge-react.svg" alt="React 19" height="24">
+<img src="docs/assets/badges/badge-typescript.svg" alt="TypeScript 6.0" height="24">
+<br>
+<img src="docs/assets/badges/badge-postgresql.svg" alt="PostgreSQL no Neon" height="24">
+<img src="docs/assets/badges/badge-render.svg" alt="API no Render" height="24">
+<img src="docs/assets/badges/badge-vercel.svg" alt="Front na Vercel" height="24">
 
 **[Visão geral](#visão-geral)** ·
 **[Arquitetura](#arquitetura)** ·
@@ -69,14 +72,16 @@ Os detalhes de camadas, modelo de dados e fluxos estão em [docs/ARQUITETURA.md]
 
 ## Em produção
 
-| Camada | Plataforma | Estado verificado em 07/12/2026 |
+| Camada | Plataforma | Estado verificado em 08/12/2026 |
 |---|---|---|
-| API | [Render](https://autobots-api-ro4c.onrender.com) (web service Docker, plano free, Oregon) | Serviço `autobots-api` ativo; último deploy `live`, do commit de 04/12/2026. A `main` já tem código posterior que **ainda não foi publicado** (deploy automático desligado) |
+| API | [Render](https://autobots-api-ro4c.onrender.com) (web service Docker, plano free, Oregon) | Serviço `autobots-api` ativo, com deploy automático após os checks do GitHub (`autoDeployTrigger: checksPass`). Último deploy `live`, do commit `2952299`, o mais recente da `main` |
 | Banco | Neon (projeto `Autobots`, AWS us-west-2, branch `production`) | Schema criado pelo Flyway (migração V1 aplicada, 26 tabelas de domínio) |
-| Frontend | Vercel (projeto `frontend`, domínio `autobotsbr.vercel.app`) | Deploys automáticos pelo GitHub. Os **3 mais recentes falharam** (conflito de dependências, veja abaixo); o último que passou é anterior à atualização do TypeScript |
+| Frontend | Vercel (projeto `frontend`, domínio `autobotsbr.vercel.app`) | Deploys automáticos pelo GitHub. Os 6 mais recentes terminaram `READY`, o último do commit `2952299` |
 
 > [!WARNING]
-> **Build do front-end quebrado na `main`.** O TypeScript 7.0.2 (PR #4 do Dependabot) conflita com o `typescript-eslint`, e `npm ci` falha. O CI está vermelho e a Vercel não publica novas versões até isso ser corrigido. Causa e detalhes em [docs/DEPENDENCIAS.md](docs/DEPENDENCIAS.md). A correção está no [PR #9](https://github.com/tirolasca/Autobots5/pull/9), aguardando merge.
+> **Dois pontos pedem atenção na `main`** (detalhes em [docs/DEPLOY.md](docs/DEPLOY.md#o-que-está-fora-de-sintonia)):
+> 1. **O CI não está rodando.** O `ci.yml` tem um YAML inválido e o GitHub encerra cada execução com 0 jobs. A correção está no [PR #14](https://github.com/tirolasca/Autobots5/pull/14).
+> 2. **CSRF reativado em produção.** O [PR #13](https://github.com/tirolasca/Autobots5/pull/13) trocou `csrf.disable()` por uma lista de exceções que cobre só `/login` e os endpoints de saúde. Numa API stateless com `Bearer`, isso deve fazer `POST`, `PUT` e `DELETE` autenticados retornarem **403**. Não foi testado contra a API publicada; confirme antes de confiar no front.
 
 > [!NOTE]
 > Planos gratuitos hibernam serviços ociosos: a primeira requisição depois de um período parado pode demorar.

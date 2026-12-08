@@ -15,23 +15,23 @@ flowchart LR
 
 ## Estado verificado
 
-Conferido em 07/12/2026 pelos painéis e APIs das plataformas, somente leitura.
+Conferido pelos painéis e APIs das plataformas, somente leitura: Render, Vercel e GitHub Actions em 08/12/2026; Neon em 07/12/2026.
 
 | Camada | Plataforma | Situação |
 |---|---|---|
 | Banco | Neon | Projeto `Autobots` (AWS us-west-2, PostgreSQL 18, branch `production`). Flyway aplicou a V1 com sucesso; 26 tabelas de domínio presentes |
-| API | Render | Serviço `autobots-api` (web service Docker, plano free, Oregon, branch `main`). Último deploy `live`, do commit `01c183c` (04/12/2026, atualização do Maven para 3.10.2). As 11 variáveis de ambiente esperadas existem no serviço (só os nomes foram lidos, nunca os valores). **Deploy automático desligado**, então o serviço está atrás da `main` (veja abaixo) |
-| Front | Vercel | Projeto `frontend` (Vite, Node 26.x) no time `tirolascas-projects`, com os domínios `autobotsbr.vercel.app` e `frontend-tirolascas-projects.vercel.app`. Os deploys acontecem pela **integração com o GitHub**. Dos 5 mais recentes, os **3 últimos falharam** (`npm install` com `ERESOLVE`) e os 2 anteriores ficaram `READY` |
+| API | Render | Serviço `autobots-api` (web service Docker, plano free, Oregon, branch `main`). Deploy automático **ligado** com `autoDeployTrigger: checksPass`. Último deploy `live`, do commit `2952299` (o mais recente da `main`, 08/12/2026), que já inclui o PR #13. As variáveis de ambiente esperadas foram conferidas em 07/12 (só os nomes, nunca os valores) |
+| Front | Vercel | Projeto `frontend` (Vite, Node 26.x) no time `tirolascas-projects`, com os domínios `autobotsbr.vercel.app` e `frontend-tirolascas-projects.vercel.app`. Os deploys acontecem pela **integração com o GitHub**. Os 6 deploys mais recentes terminaram `READY`; o último de produção é do commit `2952299`. Os `ERESOLVE` de 07/12 foram resolvidos pelo PR #9 |
 
 Endereço da API: `https://autobots-api-ro4c.onrender.com`
 
-Endereço do front: `https://autobotsbr.vercel.app`. Como os deploys novos falharam, a Vercel mantém no ar o último que concluiu (o de 07/12/2026 que atualizou o `minimatch`, anterior ao TypeScript 7). Essa URL não foi aberta nesta verificação, então não foi possível confirmar se ela exige login: o projeto tem **Vercel Authentication** ligada para deploys que não usam domínio personalizado, o que pode proteger `*.vercel.app` com tela de login da Vercel.
+Endereço do front: `https://autobotsbr.vercel.app`. Essa URL não foi aberta nesta verificação, então não foi possível confirmar se ela exige login: o projeto tem **Vercel Authentication** ligada para deploys que não usam domínio personalizado, o que pode proteger `*.vercel.app` com tela de login da Vercel.
 
 ### O que está fora de sintonia
 
-1. **Build do front-end quebrado.** O TypeScript 7.0.2 conflita com o `typescript-eslint` (peer `typescript <6.1.0`); `npm ci`/`npm install` falha no CI, na Vercel e localmente. A correção está no [PR #9](https://github.com/tirolasca/Autobots5/pull/9), aguardando merge. Detalhes e correção em [DEPENDENCIAS.md](DEPENDENCIAS.md).
-2. **Render atrás da `main`.** O deploy ativo é de 04/12/2026. Desde então entrou na `main` o `DadosIniciaisProducao` (carga demonstrativa opcional por `APP_DEMO_DATA_ENABLED`, PR #5), que **ainda não existe na API publicada**; essa variável também não está definida no serviço. Para publicar, use **Manual Deploy** no Render (o `deploy.yml` não dispara enquanto o CI estiver vermelho).
-3. **Dois caminhos de deploy do front.** A integração Git da Vercel já publica a cada push, inclusive com o CI vermelho, e o `deploy.yml` tem um job `frontend-vercel` que publicaria o mesmo commit de novo. Escolha um dos dois (veja a seção 4).
+1. **O CI não roda.** O `ci.yml` tem `group: ci-${{ github.ref }}` sem aspas dentro de um mapa de fluxo, que é YAML inválido. Todas as 6 execuções verificadas na `main` (de `c610a13` a `2952299`) terminam em `failure` com **0 jobs**: backend, frontend e docker nunca executam. O `codeql.yml` e o `deploy.yml` estão válidos. Correção no [PR #14](https://github.com/tirolasca/Autobots5/pull/14). Enquanto isso não for mesclado, o `deploy.yml` (que espera o CI ficar verde) também não dispara, e o `checksPass` do Render só enxerga o CodeQL.
+2. **CSRF reativado.** O [PR #13](https://github.com/tirolasca/Autobots5/pull/13) (autofix do alerta 1 do CodeQL) trocou `csrf.disable()` por `csrf.ignoringRequestMatchers("/login", "/error", "/actuator/health", "/actuator/health/**", "/actuator/info")` e já está publicado no Render. O front usa `Authorization: Bearer` e não envia token CSRF; pelo comportamento padrão do Spring Security, `POST`, `PUT` e `DELETE` fora dessa lista devem receber **403**, mesmo com JWT válido. **Isto é uma inferência a partir do código e não foi testado contra a API publicada**, e nenhum teste do backend cobre requisições de escrita autenticadas. Confirme com um `POST` real (por exemplo cadastrar um cliente pelo front). Se confirmar, as saídas são voltar a desabilitar o CSRF (a API é stateless e não usa cookie de sessão) e dispensar o alerta do CodeQL com essa justificativa, ou ignorar o CSRF para requisições com cabeçalho `Authorization`.
+3. **Dois caminhos de deploy.** A integração Git da Vercel publica a cada push, e o `deploy.yml` tem um job `frontend-vercel` que publicaria o mesmo commit de novo. No Render acontece o mesmo: o `autoDeployTrigger` publica pelos checks e o `deploy.yml` aciona o *deploy hook*. É redundante, mas inofensivo; escolha um dos dois (veja a seção 4).
 
 > [!NOTE]
 > A saúde da API (`/actuator/health`) não foi consultada diretamente nesta verificação: o ambiente não tinha permissão para chamar o endereço. Use o [checklist de verificação](#verificação-pós-deploy) abaixo para confirmar.
@@ -56,7 +56,7 @@ Detalhes de migrações, tabelas e limites estão em [BANCO-DE-DADOS.md](BANCO-D
 
 ## 2. API no Render
 
-O `render.yaml` na raiz descreve o serviço (blueprint): Docker, contexto `./backend`, plano `free`, health check em `/actuator/health` e deploy automático desligado hoje (`autoDeploy: false`). O [PR #10](https://github.com/tirolasca/Autobots5/pull/10) troca isso por `autoDeployTrigger: checksPass`: o Render passa a publicar sozinho a cada push na `main`, depois que os checks do GitHub ficam verdes. Como o `deploy.yml` também aciona o Render por *deploy hook*, o mesmo commit passa a ter dois gatilhos de deploy; é redundante, mas inofensivo.
+O `render.yaml` na raiz descreve o serviço (blueprint): Docker, contexto `./backend`, plano `free`, health check em `/actuator/health` e deploy automático com `autoDeployTrigger: checksPass` (commit `c610a13`): o Render publica sozinho a cada push na `main`, depois que os checks do GitHub ficam verdes. O campo `autoDeploy` está obsoleto; os valores aceitos são `commit`, `checksPass` e `off`. Como o `deploy.yml` também aciona o Render por *deploy hook*, o mesmo commit tem dois gatilhos de deploy; é redundante, mas inofensivo. Com o CI quebrado (item 1 acima), o `checksPass` considera só o CodeQL.
 
 1. No Render, **New → Blueprint** e escolha o repositório `tirolasca/Autobots5`.
 2. Preencha no painel as variáveis marcadas como `sync: false` (valores secretos ou do ambiente):
@@ -117,7 +117,7 @@ O `deploy.yml` usa o ambiente `production` do GitHub. Configure nele uma **aprov
 `VERCEL_ORG_ID` e `VERCEL_PROJECT_ID` aparecem no arquivo `.vercel/project.json` depois de `npx vercel link` dentro de `frontend/`.
 
 > [!IMPORTANT]
-> O projeto da Vercel **já publica pela integração com o GitHub**, a cada push na `main`, sem esperar o CI. O job `frontend-vercel` do `deploy.yml` publicaria o mesmo commit uma segunda vez. Escolha um caminho: (a) manter só a integração Git e remover o job `frontend-vercel` e os secrets `VERCEL_*`; ou (b) desligar o deploy automático na Vercel (**Settings → Git**) e deixar o Actions publicar só depois do CI verde, que é o desenho mais seguro, porque impede publicar uma versão que não passou nos testes.
+> O projeto da Vercel **já publica pela integração com o GitHub**, a cada push na `main`, sem esperar o CI (foi o que aconteceu com o TypeScript 7). O job `frontend-vercel` do `deploy.yml` publicaria o mesmo commit uma segunda vez. Escolha um caminho: (a) manter só a integração Git e remover o job `frontend-vercel` e os secrets `VERCEL_*`; ou (b) desligar o deploy automático na Vercel (**Settings → Git**) e deixar o Actions publicar só depois do CI verde, que é o desenho mais seguro, porque impede publicar uma versão que não passou nos testes.
 
 Não foi possível confirmar se esses secrets e variáveis já existem no repositório.
 
